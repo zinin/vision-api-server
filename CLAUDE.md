@@ -158,5 +158,5 @@ See `.claude/rules/` for detailed documentation:
 ## Jira
 
 Project tracker: https://jira.zinin.ru/ (project key: **VAS**)
-Available via MCP `mcp-atlassian` — use `jira_search`, `jira_get_issue`, `jira_create_issue` etc. with `project_key: "FV"`.
+Available via `atlctl` (profile `personal`, project key `VAS`).
 When creating issues, assign them to user **azinin**.

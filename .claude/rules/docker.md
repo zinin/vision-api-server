@@ -240,6 +240,18 @@ And set `YOLO_MODELS` to use `/models/` path prefix.
 - `/proc/<tid>/syscall` reading `running` plus a frozen `voluntary_ctxt_switches` distinguishes a
   busy-spin from ordinary blocking work
 
+**The GPU hangs (AMD): `HW Exception by GPU node-1 ... reason :GPU Hang`, watchdog mail `child exit code 134`:**
+- `dmesg` shows `MES failed to respond to msg=REMOVE_QUEUE` and a GPU reset: the driver asked the
+  firmware to pause a compute queue and got no answer for 2 s. A known gfx1103 (Radeon 780M) bug:
+  https://lkml.iu.edu/hypermail/linux/kernel/2411.3/04715.html
+- The kernel pauses the queue when it migrates or swaps out a page the GPU can see. The AMD compose
+  files keep that memory in driver buffers (`HSA_USE_SVM`, `HSA_USERPTR_FOR_PAGED_MEM`,
+  `GPU_PINNED_MIN_XFER_SIZE`), so the queue should never be paused
+- Check on the host: `cat /sys/class/kfd/kfd/proc/*/stats_*/evicted_ms` is the time the queues spent
+  paused, in ms, one line per GPU process. `0` is right; a growing number means movable memory is back
+- If it still hangs with `0` there: the kernel parameter `amdgpu.cwsr_enable=0` (host reboot). AMD
+  does not test that mode and advises against it, so it is the second choice
+
 **Container restarts every few minutes:**
 - The watchdog is firing: `docker logs <container> 2>&1 | grep supervisor:` shows `restarting the container: reason=...`
 - `reason=startup_timeout` — model preload took longer than `WATCHDOG_STARTUP_TIMEOUT` (600 s); raise it or warm the MIOpen cache volume

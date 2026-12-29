@@ -103,6 +103,9 @@ WATCHDOG_SMTP_PORT=587
 WATCHDOG_SMTP_USER=             # login only when set
 WATCHDOG_SMTP_PASSWORD=
 WATCHDOG_SMTP_STARTTLS=true
+HSA_USE_SVM=0                   # AMD, set by docker-compose-amd.yml with the next two: the host memory
+HSA_USERPTR_FOR_PAGED_MEM=0     # shared with the GPU comes from driver buffers the kernel cannot move.
+GPU_PINNED_MIN_XFER_SIZE=1024   # Otherwise page migration hangs a Radeon 780M (.claude/rules/docker.md)
 # MIOPEN_FIND_MODE=FAST         # AMD emergency lever: fewer MIOpen kernel compiles (the ROCm
                                 # fd-leak trigger) at inference-perf cost (generic fallback
                                 # kernels). NOT read from .env — enable by uncommenting the line

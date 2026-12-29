@@ -11,6 +11,9 @@ docs/superpowers/specs/2026-09-02-process-watchdog-design.md, likewise removed b
 lives in the feat/process-watchdog branch history): `init: true` and the `WATCHDOG_ENABLED`
 kill switch in every compose file, the full `WATCHDOG_*` pass-through in the deployment files, and
 the supervisor `CMD` in every Dockerfile.
+
+And it guards the ROCm host-memory settings of the AMD files: without them page migration on the host
+hangs the Radeon 780M (gfx1103).
 """
 from pathlib import Path
 
@@ -39,6 +42,12 @@ WATCHDOG_PASSTHROUGH = (
 )
 # Video annotation inference knobs; every compose file forwards them so .env reaches the app.
 VIDEO_INFERENCE_PASSTHROUGH = ("VIDEO_FP16", "VIDEO_BATCH_SIZE")
+# Host memory ROCm shares with the GPU, taken from driver buffers the kernel cannot migrate or swap.
+AMD_UNMOVABLE_HOST_MEMORY = {
+    "HSA_USE_SVM": "0",
+    "HSA_USERPTR_FOR_PAGED_MEM": "0",
+    "GPU_PINNED_MIN_XFER_SIZE": "1024",
+}
 SUPERVISOR_CMD = 'CMD ["python3", "supervisor.py", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]'
 
 
@@ -117,3 +126,11 @@ def test_every_compose_forwards_the_video_inference_settings(path):
     env = _environment(_service(yaml.safe_load(path.read_text())))
     for key in VIDEO_INFERENCE_PASSTHROUGH:
         assert env.get(key) == "${%s:-}" % key, (path, key)
+
+
+@pytest.mark.parametrize("path", AMD_FILES, ids=lambda p: f"{p.parent.name}/{p.name}")
+def test_amd_shares_only_unmovable_host_memory_with_the_gpu(path):
+    # `:-` and not `-`: an empty value in .env would bring the movable memory back
+    env = _environment(_service(yaml.safe_load(path.read_text())))
+    for key, default in AMD_UNMOVABLE_HOST_MEMORY.items():
+        assert env.get(key) == "${%s:-%s}" % (key, default), (path, key)

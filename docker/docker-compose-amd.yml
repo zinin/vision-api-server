@@ -16,6 +16,15 @@ services:
       VIDEO_FP16: ${VIDEO_FP16:-}
       VIDEO_BATCH_SIZE: ${VIDEO_BATCH_SIZE:-}
       HSA_OVERRIDE_GFX_VERSION: ${HSA_OVERRIDE_GFX_VERSION:-}
+      # Radeon 780M (gfx1103): its firmware sometimes hangs when the driver pauses a compute queue, and
+      # the kernel pauses the queue each time it migrates or swaps out a page the GPU can see -- all the
+      # time once the page cache has filled the host's memory. A hang resets the GPU and kills uvicorn.
+      # These settings keep the shared memory in driver buffers that the kernel does not move: the queue
+      # save area, the runtime's own buffers, and a staging copy instead of pinning the request's memory
+      # (threshold in MiB). See .claude/rules/docker.md, "The GPU hangs".
+      HSA_USE_SVM: ${HSA_USE_SVM:-0}
+      HSA_USERPTR_FOR_PAGED_MEM: ${HSA_USERPTR_FOR_PAGED_MEM:-0}
+      GPU_PINNED_MIN_XFER_SIZE: ${GPU_PINNED_MIN_XFER_SIZE:-1024}
       # Emergency lever against the MIOpen fd leak: fewer kernel compiles, at inference-perf cost.
       # MIOPEN_FIND_MODE: FAST
       YOLO_DEVICE: 'cuda:0'

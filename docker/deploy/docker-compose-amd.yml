@@ -15,6 +15,9 @@ services:
       VIDEO_CODEC: ${VIDEO_CODEC:-auto}
       VIDEO_CRF: ${VIDEO_CRF:-18}
       VIDEO_HW_ACCEL: ${VIDEO_HW_ACCEL:-amd}
+      # The render node ffmpeg decodes and encodes on. With a second GPU in the host the AMD card may not be
+      # renderD128: /sys/class/drm/renderD*/device/vendor is 0x1002 for AMD; set the right one in .env.
+      VAAPI_DEVICE: ${VAAPI_DEVICE:-/dev/dri/renderD128}
       # Video annotation inference; empty = auto (FP16 + batch 8 on NVIDIA, FP32 + batch 1 elsewhere)
       VIDEO_FP16: ${VIDEO_FP16:-}
       VIDEO_BATCH_SIZE: ${VIDEO_BATCH_SIZE:-}

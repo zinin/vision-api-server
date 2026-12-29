@@ -252,6 +252,20 @@ And set `YOLO_MODELS` to use `/models/` path prefix.
 - If it still hangs with `0` there: the kernel parameter `amdgpu.cwsr_enable=0` (host reboot). AMD
   does not test that mode and advises against it, so it is the second choice
 
+**Video annotation fails on AMD: `Failed to initialise VAAPI connection`:**
+- `VAAPI_DEVICE` points at another vendor's GPU. Render nodes are numbered in PCI order, so a second
+  card in the host can take `renderD128` from the AMD one
+- On the host: `grep . /sys/class/drm/renderD*/device/vendor`; `0x1002` is AMD, `0x10de` is NVIDIA. Set
+  `VAAPI_DEVICE=/dev/dri/renderD129` (or whichever it is) in `.env` and run `docker compose up -d`.
+  Image detection does not depend on it: ROCm finds the AMD card by itself
+
+**A video annotation job kills the process (AMD): `HSA_STATUS_ERROR_INVALID_ISA`, kernel `miopenSp3AsmConvFury_..._1536vgprs_fp16`:**
+- `VIDEO_FP16=true` on a Radeon 780M. `HSA_OVERRIDE_GFX_VERSION=11.0.0` makes MIOpen take it for a
+  gfx1100 and pick an FP16 Winograd kernel for 1536 VGPRs; the 780M (gfx1103) has 1024. The override
+  cannot be 11.0.2, which also has 1024: PyTorch ships no kernels for gfx1102
+- Leave `VIDEO_FP16` and `VIDEO_BATCH_SIZE` on `auto` (FP32, batch 1). FP32 does not use that kernel
+- `MIOPEN_DEBUG_AMD_WINOGRAD_FURY_RXS_F2X3=0` should exclude the kernel; FP16 with it is untested
+
 **Container restarts every few minutes:**
 - The watchdog is firing: `docker logs <container> 2>&1 | grep supervisor:` shows `restarting the container: reason=...`
 - `reason=startup_timeout` — model preload took longer than `WATCHDOG_STARTUP_TIMEOUT` (600 s); raise it or warm the MIOpen cache volume

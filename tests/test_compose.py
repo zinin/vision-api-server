@@ -48,6 +48,8 @@ AMD_UNMOVABLE_HOST_MEMORY = {
     "HSA_USERPTR_FOR_PAGED_MEM": "0",
     "GPU_PINNED_MIN_XFER_SIZE": "1024",
 }
+# With a second GPU in the host the AMD card is not always renderD128, the default in app/config.py.
+VAAPI_DEVICE_PASSTHROUGH = "${VAAPI_DEVICE:-/dev/dri/renderD128}"
 SUPERVISOR_CMD = 'CMD ["python3", "supervisor.py", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]'
 
 
@@ -134,3 +136,10 @@ def test_amd_shares_only_unmovable_host_memory_with_the_gpu(path):
     env = _environment(_service(yaml.safe_load(path.read_text())))
     for key, default in AMD_UNMOVABLE_HOST_MEMORY.items():
         assert env.get(key) == "${%s:-%s}" % (key, default), (path, key)
+
+
+@pytest.mark.parametrize("path", AMD_FILES, ids=lambda p: f"{p.parent.name}/{p.name}")
+def test_amd_compose_forwards_the_vaapi_device(path):
+    # an empty value would reach ffmpeg as an empty device path, so the default is spelled out here
+    env = _environment(_service(yaml.safe_load(path.read_text())))
+    assert env.get("VAAPI_DEVICE") == VAAPI_DEVICE_PASSTHROUGH, path

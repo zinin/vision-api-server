@@ -149,7 +149,7 @@ All settings via environment variables or `.env` file:
 | `VIDEO_CODEC` | `auto` | `auto` / `h264` / `h265` / `av1` |
 | `VIDEO_CRF` | `18` | Quality: 0=lossless, 18=near-lossless, 23=default |
 | `VIDEO_HW_ACCEL` | `auto` | `auto` / `nvidia` / `amd` / `cpu` |
-| `VAAPI_DEVICE` | `/dev/dri/renderD128` | AMD VAAPI render device |
+| `VAAPI_DEVICE` | `/dev/dri/renderD128` | AMD VAAPI render device; with a second GPU in the host the AMD card may be `renderD129` |
 | `VIDEO_FP16` | `auto` | `auto` / `true` / `false`: FP16 YOLO in video annotation; `auto` = FP16 on NVIDIA, FP32 on AMD and CPU (FP16 on CPU is ignored) |
 | `VIDEO_BATCH_SIZE` | `auto` | `auto` / `1`–`64` frames per YOLO call in video annotation; `auto` = 8 on NVIDIA, 1 on AMD and CPU; halved automatically on GPU out-of-memory |
 | `WATCHDOG_ENABLED` | `true` | Process watchdog; `false` runs uvicorn without it |
